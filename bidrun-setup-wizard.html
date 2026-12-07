@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BidRun Setup Wizard</title>
+<meta name="claude:search" content="A clickable prototype of the BidRun onboarding wizard for painting contractors. Six steps walk an owner through a business profile, paint product prices, a labor burden calculator that suggests one percentage, team wages and crews, pricing targets, and a first bid shown as both the owner's cost view and the customer's estimate. Styled like a modern SaaS setup flow with a dark header, numbered step rail and live summary panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped SaaS setup flow for painting contractors
+   IDEA a job-site clipboard: numbered steps down the rail, a running tally beside it
+   PICTURE the live results drawn large as you type: burden bar, true costs, bid price
+   COLOUR white ground, near-black header band, safety orange accent, paint-blue support
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT laptop: rail | form | live panel; 720px: steps across the top, panel below; phone stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1216);--ink:light-dark(#14171c,#eceef1);--mut:light-dark(#596170,#9ba4b3);--line:light-dark(#e2e4e8,#2b313a);--panel:light-dark(#f5f5f2,#171b21);--field:light-dark(#fff,#11151a);--acc:#ff5a1f;--accink:light-dark(#c2410c,#ff8a5c);--blue:light-dark(#1f4fd8,#86a6ff);--good:light-dark(#08754a,#55d6a0);--bad:light-dark(#b42318,#ff8b80)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800;text-wrap:balance}
+h2{font-size:22px;font-weight:700}
+h3{font-size:17px;font-weight:700;margin-bottom:8px}
+.top{background:#12161c;color:#fff;padding:14px max(3vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-stretch:125%;font-weight:800;font-size:24px;letter-spacing:-.02em}
+.logo b{color:var(--acc)}
+.pill{font-size:14px;background:#262c35;border-radius:999px;padding:6px 14px;white-space:nowrap}
+.pill b{color:#ffb08f}
+.note{font-size:13px;color:var(--mut);margin:0}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr) 320px;gap:32px;max-width:1240px;margin:0 auto;padding:28px max(3vw,16px) 48px}
+.rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:16px;align-self:start}
+.rail button{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;padding:9px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+.rail button:hover{background:var(--panel)}
+.rail button[aria-current]{background:var(--panel);font-weight:700}
+.rail .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:2px solid var(--line);color:var(--mut)}
+.rail [aria-current] .n{border-color:var(--acc);color:var(--accink)}
+.rail .ok .n{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.prog{height:6px;background:var(--line);border-radius:6px;margin:4px 10px 14px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+main{display:flex;flex-direction:column;gap:22px}
+.lead{color:var(--mut);margin:8px 0 0;max-width:60ch}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.fld small{font-weight:400;color:var(--mut);font-size:13px}
+.in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--field);overflow:hidden}
+.in:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.in i{flex:none;font-style:normal;color:var(--mut);padding:0 10px;font-size:15px;font-weight:500;white-space:nowrap}
+.in i:first-child{padding-right:0}
+input,select,textarea{flex:1 1 auto;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:0;padding:10px 12px;width:100%;min-height:44px;outline:0}
+input:disabled{opacity:.45}
+select{border:1.5px solid var(--line);border-radius:10px}
+td select,td input{border:1.5px solid var(--line);border-radius:8px;min-height:40px;padding:8px}
+td input:focus,td select:focus,select:focus{border-color:var(--blue)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--mut);min-height:32px}
+.chk input{width:18px;height:18px;min-height:0;accent-color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0d06}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.x{background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer;width:40px;height:40px;border-radius:8px}
+.x:hover{background:var(--panel);color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;align-items:end;background:var(--panel);border-radius:14px;padding:22px}
+.big{font-stretch:125%;font-weight:800;font-size:clamp(56px,9vw,88px);line-height:.9;letter-spacing:-.04em}
+.big small{font-size:.45em}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:14px 0 10px;grid-column:1/-1;background:var(--line)}
+.bar i{display:block;height:100%}
+.legend{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:4px 20px;font-size:14px}
+.legend div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:3px 0}
+.legend span:first-child{display:flex;align-items:center;gap:8px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.ai{border:1.5px dashed var(--acc);border-radius:14px;padding:16px 18px;background:color-mix(in srgb,var(--acc) 6%,var(--bg))}
+.ai p{margin:6px 0 0}
+.ai q{display:block;margin-top:8px;font-style:italic;color:var(--mut)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:var(--mut);width:40px;min-height:36px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cnt{display:flex;align-items:center;gap:6px}
+.cnt b{min-width:2ch;text-align:center;font-size:20px}
+.cnt button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.est{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--field)}
+.est .eh{background:#12161c;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.est .eh img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:6px}
+.est .eb{padding:14px 16px;font-size:15px}
+.est .total{font-stretch:112%;font-size:30px;font-weight:800}
+aside{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px;align-self:start}
+.live{background:var(--panel);border-radius:16px;padding:20px}
+.live dl{margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:15px}
+.live dt{color:var(--mut)}
+.live dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.live .price{font-stretch:125%;font-weight:800;font-size:44px;letter-spacing:-.03em;line-height:1;margin-top:6px}
+.trial{border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:14px}
+.trial p{margin:4px 0}
+.done li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.done ul{list-style:none;padding:0;margin:0}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+@media (max-width:1120px){.app{grid-template-columns:200px minmax(0,1fr)}aside{grid-column:2;position:static}}
+@media (max-width:820px){.app{grid-template-columns:minmax(0,1fr);gap:20px}.rail{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.rail button{flex:none}.prog{display:none}aside{grid-column:auto}}
+@media (max-width:600px){.seg button{width:34px}.grid2,.two{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:6px 4px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">Bid<b>Run</b></div>
+  <div class="pill" id="trial-pill">Free trial</div>
+</header>
+<div class="app">
+  <nav class="rail" id="rail" aria-label="Setup steps"></nav>
+  <main id="main"></main>
+  <aside id="aside"></aside>
+</div>
+<script>
+{
+const KEY = 'bidrun-wizard-v1';
+const STEPS = [
+  {t: 'Business profile', s: 'How your company appears on every estimate you send.'},
+  {t: 'Paint products', s: 'Your contractor prices. BidRun uses them to price materials on every bid.'},
+  {t: 'Labor burden', s: 'Answer a few questions and BidRun suggests one percentage to add to wages, so every bid uses your true labor cost.'},
+  {t: 'Team & crews', s: 'Add your employees and wages. BidRun works out each person’s true cost automatically.'},
+  {t: 'Pricing', s: 'Your profit target and how estimates look to customers.'},
+  {t: 'First bid', s: 'Try it on a job. This is the estimate BidRun would send.'},
+  {t: 'Finish', s: ''}
+];
+const OPTIONAL = [1, 3];
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+const nice = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const money0 = n => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const DEF = () => ({
+  step: 0, max: 0,
+  biz: {name: 'Brightline Painting Co.', phone: '(555) 014-2290', email: 'office@brightlinepainting.com', license: 'C33-1048821', state: 'California', logo: ''},
+  products: [
+    {id: 'p1', name: 'Premium interior eggshell', store: 'Dunn-Edwards', type: 'Walls', price: 48, cov: 400},
+    {id: 'p2', name: 'Ceiling flat', store: 'Dunn-Edwards', type: 'Ceilings', price: 32, cov: 400},
+    {id: 'p3', name: 'Interior primer', store: 'Sherwin-Williams', type: 'Primer', price: 28, cov: 350},
+    {id: 'p4', name: 'Semi-gloss trim enamel', store: 'Sherwin-Williams', type: 'Trim', price: 52, cov: 375}
+  ],
+  bi: {wage: 24, suta: 2.7, sutaNS: false, wc: 8, wcNS: false, gl: 4500, emp: 3, health: 300, vac: 10, hol: 6, other: 52, safety: 600},
+  burden: null,
+  team: [
+    {id: 'm1', name: 'Mike', role: 'Crew lead', wage: 30, type: 'W-2'},
+    {id: 'm2', name: 'Carlos', role: 'Painter', wage: 24, type: 'W-2'},
+    {id: 'm3', name: 'Jake', role: 'Helper', wage: 18, type: 'W-2'}
+  ],
+  crews: [{id: 'c1', name: 'Crew A', members: ['m1', 'm2', 'm3']}],
+  pr: {margin: 40, min: 500, deposit: 30, supplies: 12, coats: 2, view: 'price'},
+  bid: {customer: 'Sarah Johnson', address: '412 Elm St.', beds: 3, baths: 2, ex: {Living: true, Kitchen: true, Dining: false, Hallway: true, Laundry: false}, sizes: {'Bedroom 1': 'L'}, walls: true, ceil: true, wp: 'p1', cp: 'p2', crew: 'c1', days: 3, hrs: 8, start: ymd(addDays(7))}
+});
+
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.biz) S = DEF();
+S = Object.assign(DEF(), S);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
+window.claude?.hot?.snapshot?.(() => S);
+
+const get = k => k.split('.').reduce((o, p) => o?.[p], S);
+const set = (k, v) => { const ps = k.split('.'), last = ps.pop(); ps.reduce((o, p) => o[p], S)[last] = v; };
+const val = t => t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' ? '' : +t.value) : t.value;
+
+/* ---------- calculations ---------- */
+const COLORS = ['#ff5a1f', '#1f4fd8', '#7aa2ff', '#f2b705', '#0f9d6b', '#9b5de5', '#e63973', '#6b7280'];
+const calcB = () => {
+  const b = S.bi, W = +b.wage || 0;
+  const P = Math.max(500, 2080 - (+b.vac || 0) * 8 - (+b.hol || 0) * 8 - (+b.other || 0));
+  const parts = [
+    ['Social Security + Medicare', 0.0765 * W],
+    ['State unemployment', (b.sutaNS ? 2.7 : +b.suta || 0) / 100 * W],
+    ['Federal unemployment', 42 / 2080],
+    ["Workers' comp", (b.wcNS ? 8 : +b.wc || 0) / 100 * W],
+    ['General liability', (+b.gl || 0) / Math.max(1, +b.emp || 1) / P],
+    ['Health insurance', (+b.health || 0) * 12 / P],
+    ['Paid time off & holidays', ((+b.vac || 0) + (+b.hol || 0)) * 8 * W / P],
+    ['Safety, training & gear', (+b.safety || 0) / P]
+  ];
+  const tot = parts.reduce((a, p) => a + p[1], 0);
+  return {parts, tot, P, W, pct: W ? tot / W * 100 : 0};
+};
+const burden = () => S.burden ?? Math.round(calcB().pct);
+const tc = m => m.type === '1099' ? (+m.wage || 0) : (+m.wage || 0) * (1 + burden() / 100);
+const crewRate = c => c.members.map(id => S.team.find(m => m.id === id)).filter(Boolean).reduce((a, m) => a + tc(m), 0);
+
+const PRE = {Bedroom: [[10, 10], [11, 12], [14, 16]], Bathroom: [[5, 8], [8, 8], [10, 12]], Living: [[12, 14], [15, 18], [18, 22]], Kitchen: [[10, 10], [12, 14], [14, 18]], Dining: [[10, 10], [11, 13], [13, 15]], Hallway: [[3, 10], [3.5, 15], [4, 24]], Laundry: [[5, 6], [6, 8], [8, 10]]};
+const SZ = ['S', 'M', 'L'];
+const rooms = () => {
+  const b = S.bid, r = [];
+  for (let i = 1; i <= b.beds; i++) r.push(['Bedroom ' + i, 'Bedroom']);
+  for (let i = 1; i <= b.baths; i++) r.push(['Bathroom ' + i, 'Bathroom']);
+  for (const k of Object.keys(PRE)) if (b.ex[k]) r.push([k === 'Living' ? 'Living room' : k, k]);
+  return r.map(([n, t]) => {
+    const s = b.sizes[n] || 'M', [L, Wd] = PRE[t][SZ.indexOf(s)];
+    return {n, t, s, L, Wd, walls: Math.max(0, 2 * (L + Wd) * 8 - 36), ceil: L * Wd};
+  });
+};
+const prod = id => S.products.find(p => p.id === id);
+const calcBid = () => {
+  const b = S.bid, rs = rooms(), coats = +S.pr.coats || 2;
+  const wa = b.walls ? rs.reduce((a, r) => a + r.walls, 0) : 0;
+  const ca = b.ceil ? rs.reduce((a, r) => a + r.ceil, 0) : 0;
+  const wp = prod(b.wp), cp = prod(b.cp);
+  const wg = wp && wa ? Math.ceil(wa * coats / (+wp.cov || 400)) : 0;
+  const cg = cp && ca ? Math.ceil(ca * coats / (+cp.cov || 400)) : 0;
+  const paint = wg * (wp ? +wp.price || 0 : 0) + cg * (cp ? +cp.price || 0 : 0);
+  const sup = paint * (+S.pr.supplies || 0) / 100, mat = paint + sup;
+  const crew = S.crews.find(c => c.id === b.crew), hrs = (+b.days || 0) * (+b.hrs || 0);
+  const lab = (crew ? crew.members : []).map(id => S.team.find(m => m.id === id)).filter(Boolean).map(m => ({m, rate: tc(m), hrs, cost: tc(m) * hrs}));
+  const labor = lab.reduce((a, l) => a + l.cost, 0), cost = mat + labor;
+  const mg = Math.min(90, Math.max(0, +S.pr.margin || 0)) / 100;
+  let price = cost / (1 - mg);
+  const minHit = price < (+S.pr.min || 0);
+  if (minHit) price = +S.pr.min || 0;
+  return {rs, wa, ca, wg, cg, wp, cp, paint, sup, mat, lab, labor, cost, price, profit: price - cost, minHit, dep: price * (+S.pr.deposit || 0) / 100, realM: price ? (price - cost) / price * 100 : 0, crew};
+};
+
+/* ---------- field helpers ---------- */
+const fid = k => 'f-' + k.replace(/\W/g, '-');
+const fld = (label, k, {type = 'text', pre = '', suf = '', hint = '', dis = false, r = false} = {}) =>
+  `<label class="fld" for="${fid(k)}"><span>${label}</span><span class="in">${pre ? `<i>${pre}</i>` : ''}<input id="${fid(k)}" data-k="${k}" type="${type}" ${type === 'number' ? 'step="any" inputmode="decimal" min="0"' : ''} value="${esc(get(k))}" ${dis ? 'disabled' : ''} ${r ? 'data-r="1"' : ''}>${suf ? `<i>${suf}</i>` : ''}</span>${hint ? `<small>${hint}</small>` : ''}</label>`;
+const chk = (label, k, r = true) => `<label class="chk"><input type="checkbox" id="${fid(k)}" data-k="${k}" ${get(k) ? 'checked' : ''} ${r ? 'data-r="1"' : ''}>${label}</label>`;
+
+/* ---------- steps ---------- */
+const V = [];
+V[0] = () => `
+<div class="card grid2">
+  ${fld('Company name', 'biz.name')}
+  ${fld('Phone', 'biz.phone', {type: 'tel'})}
+  ${fld('Email', 'biz.email', {type: 'email'})}
+  ${fld('License number', 'biz.license', {hint: 'Printed on estimates. Optional.'})}
+  ${fld('State', 'biz.state', {hint: 'Used for tax and labor burden defaults.'})}
+  <label class="fld" for="logo"><span>Logo</span><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><small id="logo-msg">${S.biz.logo ? 'Logo added.' : 'PNG or JPG, under 400 KB.'}</small></label>
+</div>`;
+
+V[1] = () => `
+<div class="card">
+  <div class="scroll"><table>
+    <thead><tr><th>Product</th><th>Store</th><th>Used for</th><th class="num">Price / gal</th><th class="num">Sq ft / gal</th><th></th></tr></thead>
+    <tbody>${S.products.map((p, i) => `<tr>
+      <td><input aria-label="Product name" data-a="products" data-i="${i}" data-f="name" value="${esc(p.name)}" style="min-width:12em"></td>
+      <td><input aria-label="Store" data-a="products" data-i="${i}" data-f="store" value="${esc(p.store)}" style="min-width:8em"></td>
+      <td><select aria-label="Used for" data-a="products" data-i="${i}" data-f="type">${['Walls', 'Ceilings', 'Trim', 'Primer', 'Exterior'].map(t => `<option ${p.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td class="num"><input aria-label="Price per gallon" type="number" step="any" min="0" inputmode="decimal" data-a="products" data-i="${i}" data-f="price" value="${esc(p.price)}" style="width:6em"></td>
+      <td class="num"><input aria-label="Coverage" type="number" step="any" min="0" inputmode="decimal" data-a="products" data-i="${i}" data-f="cov" value="${esc(p.cov)}" style="width:6em"></td>
+      <td><button class="x" data-act="delp" data-i="${i}" aria-label="Remove ${esc(p.name)}">&times;</button></td></tr>`).join('')}</tbody>
+  </table></div>
+  <div class="row" style="margin-top:14px"><button class="btn sm" data-act="addp">+ Add product</button></div>
+  <p class="note" style="margin-top:10px">Prices shown are examples. Replace them with what your stores charge you.</p>
+</div>
+<div class="ai"><h3>Upload an invoice instead</h3><p>In the full app, you snap a photo of a paint store receipt or upload your price sheet, and AI fills in this table with your contractor prices. This prototype doesn't include the upload.</p></div>`;
+
+V[2] = () => {
+  const b = S.bi;
+  return `
+<div class="hero" id="b-out"></div>
+<div class="card">
+  <h3>About your business</h3>
+  <div class="grid2">
+    ${fld('Average field wage', 'bi.wage', {type: 'number', pre: '$', suf: '/ hr'})}
+    ${fld('Field employees', 'bi.emp', {type: 'number'})}
+    <div>${fld('State unemployment rate', 'bi.suta', {type: 'number', suf: '%', dis: b.sutaNS, hint: 'On your state’s yearly rate notice or payroll report.'})}${chk('Not sure, use 2.7% for now', 'bi.sutaNS')}</div>
+    <div>${fld('Workers’ comp rate', 'bi.wc', {type: 'number', pre: '$', suf: 'per $100', dis: b.wcNS, hint: 'On your insurance policy’s declarations page.'})}${chk('Not sure, use $8 for now', 'bi.wcNS')}</div>
+    ${fld('General liability insurance', 'bi.gl', {type: 'number', pre: '$', suf: '/ year'})}
+    ${fld('Health insurance per employee', 'bi.health', {type: 'number', pre: '$', suf: '/ month', hint: 'Enter 0 if you don’t offer it.'})}
+    ${fld('Paid vacation per employee', 'bi.vac', {type: 'number', suf: 'days / yr'})}
+    ${fld('Paid holidays', 'bi.hol', {type: 'number', suf: 'days / yr'})}
+    ${fld('Other paid non-billable time', 'bi.other', {type: 'number', suf: 'hrs / yr', hint: 'Training days, paid rain days.'})}
+    ${fld('Safety, training and uniforms', 'bi.safety', {type: 'number', pre: '$', suf: '/ person / yr', hint: 'Respirators, harnesses, OSHA 10, lead-safe certification.'})}
+  </div>
+  <p class="note" style="margin-top:14px">Example answers are filled in. Rates vary by state, so your accountant or insurance agent can confirm yours.</p>
+</div>`;
+};
+const bOut = () => {
+  const c = calcB(), sug = Math.round(c.pct), using = S.burden;
+  const bar = c.parts.map((p, i) => `<i style="width:${c.tot ? p[1] / c.tot * 100 : 0}%;background:${COLORS[i]}" title="${esc(p[0])}"></i>`).join('');
+  const leg = c.parts.map((p, i) => `<div><span><span class="sw" style="background:${COLORS[i]}"></span>${p[0]}</span><span class="num">${money(p[1])}/hr</span></div>`).join('');
+  const status = using == null ? '' : using === sug ? `<p class="good" style="margin:6px 0 0;font-weight:700">Accepted. Every bid adds ${using}% to wages.</p>` : `<p style="margin:6px 0 0;font-weight:700">You're using <span class="good">${using}%</span>. Your answers now suggest ${sug}%.</p>`;
+  return `<div><div class="note">Suggested labor burden</div><div class="big">${sug}<small>%</small></div></div>
+  <div><p style="margin:0">A <b>${money(c.W)}</b> wage really costs <b>${money(c.W + c.tot)}</b> per hour.</p><p class="note">Based on ${Math.round(c.P).toLocaleString()} billable hours a year per person.</p>
+  <div class="row" style="margin-top:10px"><label class="in" style="width:8.5em"><input id="b-use" type="number" inputmode="decimal" min="0" step="1" value="${using ?? sug}" aria-label="Burden percentage to use"><i>%</i></label><button class="btn pri" data-act="accept">Use this percentage</button></div>${status}</div>
+  <div class="bar">${bar}</div><div class="legend">${leg}</div>`;
+};
+
+V[3] = () => `
+<div class="card">
+  <h3>Employees</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Role</th><th class="num">Wage / hr</th><th>Type</th><th class="num">True cost / hr</th><th></th></tr></thead>
+    <tbody>${S.team.map((m, i) => `<tr>
+      <td><input aria-label="Name" data-a="team" data-i="${i}" data-f="name" value="${esc(m.name)}" style="min-width:7em"></td>
+      <td><input aria-label="Role" data-a="team" data-i="${i}" data-f="role" value="${esc(m.role)}" style="min-width:7em"></td>
+      <td class="num"><input aria-label="Wage" type="number" step="any" min="0" inputmode="decimal" data-a="team" data-i="${i}" data-f="wage" value="${esc(m.wage)}" style="width:5.5em"></td>
+      <td><select aria-label="Worker type" data-a="team" data-i="${i}" data-f="type"><option ${m.type === 'W-2' ? 'selected' : ''}>W-2</option><option ${m.type === '1099' ? 'selected' : ''}>1099</option></select></td>
+      <td class="num"><b id="tc-${esc(m.id)}">${money(tc(m))}</b></td>
+      <td><button class="x" data-act="delm" data-i="${i}" aria-label="Remove ${esc(m.name)}">&times;</button></td></tr>`).join('')}</tbody>
+  </table></div>
+  <div class="row" style="margin-top:14px"><button class="btn sm" data-act="addm">+ Add employee</button></div>
+  <p class="note" style="margin-top:10px">True cost = wage + your ${burden()}% labor burden. 1099 subcontractors have no burden. Only you can see wages and true costs.</p>
+</div>
+<div class="card">
+  <h3>Crews</h3>
+  ${S.crews.map((c, ci) => `<div style="border-top:1px solid var(--line);padding:12px 0">
+    <div class="row" style="justify-content:space-between"><label class="in" style="max-width:16em"><input aria-label="Crew name" data-a="crews" data-i="${ci}" data-f="name" value="${esc(c.name)}"></label>
+    <span id="co-${esc(c.id)}" class="num"></span><button class="x" data-act="delc" data-i="${ci}" aria-label="Remove crew">&times;</button></div>
+    <div class="row" style="margin-top:6px">${S.team.map(m => `<label class="chk"><input type="checkbox" data-crew="${ci}" data-mid="${esc(m.id)}" ${c.members.includes(m.id) ? 'checked' : ''}>${esc(m.name || 'Unnamed')}</label>`).join('')}</div>
+  </div>`).join('')}
+  <button class="btn sm" data-act="addc">+ Add crew</button>
+</div>`;
+const tOut = () => {
+  S.team.forEach(m => { const e = document.getElementById('tc-' + m.id); if (e) e.textContent = money(tc(m)); });
+  S.crews.forEach(c => { const e = document.getElementById('co-' + c.id); if (e) e.innerHTML = `<b>${money(crewRate(c))}</b>/hr &middot; <b>${money0(crewRate(c) * 8)}</b>/day`; });
+};
+
+V[4] = () => `
+<div class="card grid2">
+  ${fld('Target profit margin', 'pr.margin', {type: 'number', suf: '%', hint: 'Share of the price left after labor and materials.'})}
+  ${fld('Minimum job price', 'pr.min', {type: 'number', pre: '$'})}
+  ${fld('Deposit to schedule', 'pr.deposit', {type: 'number', suf: '%'})}
+  ${fld('Supplies (tape, plastic, caulk)', 'pr.supplies', {type: 'number', suf: '% of paint'})}
+  ${fld('Default coats', 'pr.coats', {type: 'number'})}
+  <div class="fld"><span>What customers see</span>
+    <label class="chk"><input type="radio" name="view" data-k="pr.view" value="price" ${S.pr.view === 'price' ? 'checked' : ''}>Rooms, scope and total price</label>
+    <label class="chk"><input type="radio" name="view" data-k="pr.view" value="lm" ${S.pr.view === 'lm' ? 'checked' : ''}>Labor and materials totals</label>
+    <small>Wages, true costs and your profit are never shown.</small></div>
+</div>
+<div class="hero" id="p-out"></div>`;
+const pOut = () => {
+  const mg = Math.min(90, Math.max(0, +S.pr.margin || 0));
+  const p = 1000 / (1 - mg / 100);
+  return `<div><div class="note">A job that costs you $1,000</div><div class="big">${money0(p)}</div></div><p style="margin:0">is priced at <b>${money0(p)}</b>, leaving <b>${money0(p - 1000)}</b> profit at a ${mg}% margin. Jobs under <b>${money0(S.pr.min)}</b> are raised to your minimum.</p>`;
+};
+
+V[5] = () => {
+  const b = S.bid, c = calcBid();
+  return `
+<div class="ai"><h3>Describe the job</h3><p>In the full app you type or say the job, and AI fills in everything below. For example:</p><q>Interior repaint at 412 Elm. Three bedrooms, two baths, living room, kitchen and hallway. Walls and ceilings, premium eggshell. Mike, Carlos and Jake, 3 days starting next week.</q></div>
+<div class="card">
+  <div class="grid2">${fld('Customer', 'bid.customer')}${fld('Job address', 'bid.address')}</div>
+  <h3 style="margin-top:20px">Quick house profile</h3>
+  <div class="row" style="gap:28px">
+    <div class="fld"><span>Bedrooms</span><div class="cnt"><button data-act="cnt" data-k="bid.beds" data-d="-1" aria-label="Fewer bedrooms">&minus;</button><b>${b.beds}</b><button data-act="cnt" data-k="bid.beds" data-d="1" aria-label="More bedrooms">+</button></div></div>
+    <div class="fld"><span>Bathrooms</span><div class="cnt"><button data-act="cnt" data-k="bid.baths" data-d="-1" aria-label="Fewer bathrooms">&minus;</button><b>${b.baths}</b><button data-act="cnt" data-k="bid.baths" data-d="1" aria-label="More bathrooms">+</button></div></div>
+  </div>
+  <div class="row" style="margin-top:8px">${Object.keys(PRE).filter(k => k !== 'Bedroom' && k !== 'Bathroom').map(k => chk(k === 'Living' ? 'Living room' : k, 'bid.ex.' + k)).join('')}</div>
+  <div class="scroll" style="margin-top:12px"><table>
+    <thead><tr><th>Room (sq ft)</th><th>Size</th><th class="num">Walls</th><th class="num">Ceiling</th></tr></thead>
+    <tbody>${c.rs.map(r => `<tr><td>${esc(r.n)}<div class="note">${r.L} &times; ${r.Wd} ft</div></td><td><span class="seg" role="group" aria-label="${esc(r.n)} size">${SZ.map(s => `<button data-act="size" data-n="${esc(r.n)}" data-v="${s}" aria-pressed="${r.s === s}">${s}</button>`).join('')}</span></td><td class="num">${Math.round(r.walls)}</td><td class="num">${Math.round(r.ceil)}</td></tr>`).join('')}</tbody>
+  </table></div>
+  <div class="grid2" style="margin-top:18px">
+    <div class="fld"><span>Paint</span>${chk('Walls', 'bid.walls')}${chk('Ceilings', 'bid.ceil')}</div>
+    <div class="fld"><span>Products</span>
+      <select aria-label="Wall paint" data-k="bid.wp">${S.products.map(p => `<option value="${esc(p.id)}" ${b.wp === p.id ? 'selected' : ''}>Walls: ${esc(p.name)}</option>`).join('')}</select>
+      <select aria-label="Ceiling paint" data-k="bid.cp">${S.products.map(p => `<option value="${esc(p.id)}" ${b.cp === p.id ? 'selected' : ''}>Ceilings: ${esc(p.name)}</option>`).join('')}</select></div>
+  </div>
+  <h3 style="margin-top:20px">Crew and timeline</h3>
+  <div class="grid2">
+    <label class="fld" for="f-crew"><span>Crew</span><select id="f-crew" data-k="bid.crew"><option value="">No crew</option>${S.crews.map(cr => `<option value="${esc(cr.id)}" ${b.crew === cr.id ? 'selected' : ''}>${esc(cr.name)}</option>`).join('')}</select></label>
+    ${fld('Start date', 'bid.start', {type: 'date'})}
+    ${fld('Days on site', 'bid.days', {type: 'number', suf: 'days'})}
+    ${fld('Hours per day', 'bid.hrs', {type: 'number', suf: 'hrs'})}
+  </div>
+</div>
+<div class="two" id="bid-out"></div>`;
+};
+const bidOut = () => {
+  const c = calcBid(), b = S.bid;
+  const labRows = c.lab.length ? c.lab.map(l => `<tr><td>${esc(l.m.name)}<div class="note">${money(l.rate)}/hr &times; ${l.hrs} hrs</div></td><td class="num">${money(l.cost)}</td></tr>`).join('') : `<tr><td colspan="2" class="note">Pick a crew to add labor.</td></tr>`;
+  const lShare = c.cost ? c.labor / c.cost : 0;
+  const cust = S.pr.view === 'lm'
+    ? `<div class="row" style="justify-content:space-between"><span>Labor</span><b class="num">${money(c.price * lShare)}</b></div><div class="row" style="justify-content:space-between"><span>Materials</span><b class="num">${money(c.price * (1 - lShare))}</b></div>`
+    : `<p class="note" style="margin:0">${c.rs.map(r => esc(r.n)).join(', ')}: ${[b.walls && 'walls', b.ceil && 'ceilings'].filter(Boolean).join(' and ') || 'no surfaces selected'}, ${+S.pr.coats || 2} coats.</p>`;
+  const logo = S.biz.logo ? `<img src="${esc(S.biz.logo)}" alt="">` : '';
+  return `
+<div class="card"><h3>Your view (private)</h3><table><tbody>
+  ${labRows}<tr class="tot"><td>Labor (true cost)</td><td class="num">${money(c.labor)}</td></tr>
+  <tr><td>Wall paint<div class="note">${c.wg} gal &times; ${money(c.wp?.price)}</div></td><td class="num">${money(c.wg * (+c.wp?.price || 0))}</td></tr>
+  <tr><td>Ceiling paint<div class="note">${c.cg} gal &times; ${money(c.cp?.price)}</div></td><td class="num">${money(c.cg * (+c.cp?.price || 0))}</td></tr>
+  <tr><td>Supplies</td><td class="num">${money(c.sup)}</td></tr>
+  <tr class="tot"><td>Materials</td><td class="num">${money(c.mat)}</td></tr>
+  <tr class="tot"><td>Total job cost</td><td class="num">${money(c.cost)}</td></tr>
+  <tr><td>Price${c.minHit ? ' (raised to your minimum)' : ''}</td><td class="num"><b>${money(c.price)}</b></td></tr>
+  <tr><td>Profit</td><td class="num ${c.realM < (+S.pr.margin || 0) - 0.5 ? 'bad' : 'good'}"><b>${money(c.profit)} (${c.realM.toFixed(0)}%)</b></td></tr>
+</tbody></table></div>
+<div class="est" aria-label="Customer estimate preview">
+  <div class="eh">${logo}<div><b>${esc(S.biz.name || 'Your company')}</b><div style="font-size:13px;opacity:.8">${esc(S.biz.phone)}${S.biz.license ? ' &middot; Lic. ' + esc(S.biz.license) : ''}</div></div></div>
+  <div class="eb">
+    <div class="note">What ${esc(b.customer || 'the customer')} sees</div>
+    <p style="margin:4px 0 12px">Estimate for <b>${esc(b.address || 'the job address')}</b></p>
+    ${cust}
+    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><span>Total</span><span class="total">${money(c.price)}</span></div>
+    <p class="note">${+S.pr.deposit || 0}% deposit to schedule: ${money(c.dep)}${b.start ? ` &middot; Starts ${esc(nice(b.start))}, about ${+b.days || 0} day${+b.days === 1 ? '' : 's'}` : ''}</p>
+    <div class="row" style="margin-top:10px"><span class="btn pri sm">Approve and sign</span><span class="btn sm">Ask a question</span></div>
+  </div>
+</div>`;
+};
+
+V[6] = () => {
+  const c = calcBid(), ok = [
+    ['Business profile', !!S.biz.name], ['Paint products', S.products.length > 0], ['Labor burden accepted', S.burden != null],
+    ['Team and crews', S.team.length > 0 && S.crews.length > 0], ['Pricing', +S.pr.margin > 0], ['First bid priced', c.price > 0]];
+  return `
+<div class="hero"><div><div class="note">First test bid</div><div class="big">${money0(c.price)}</div></div><p style="margin:0">BidRun is set up for <b>${esc(S.biz.name || 'your company')}</b>. In the full app, the next tap sends this estimate to your own phone so you can see what customers get.</p></div>
+<div class="card done"><h3>Setup checklist</h3><ul>${ok.map(([t, d], i) => `<li><span>${t}</span>${d ? '<b class="good">Done</b>' : `<button class="btn sm" data-act="go" data-s="${Math.min(i, 5)}">Finish this</button>`}</li>`).join('')}</ul></div>
+<div class="row"><button class="btn" data-act="reset" id="reset">Start over with sample data</button></div>`;
+};
+
+/* ---------- shell ---------- */
+const renderRail = () => {
+  const pct = Math.round(S.step / (STEPS.length - 1) * 100);
+  $('#rail').innerHTML = `<div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>` + STEPS.map((s, i) =>
+    `<button data-act="go" data-s="${i}" class="${i < S.step ? 'ok' : ''}" ${i === S.step ? 'aria-current="step"' : ''}><span class="n">${i < S.step ? '&#10003;' : i + 1}</span>${s.t}</button>`).join('');
+};
+const renderAside = () => {
+  const c = calcBid(), cr = S.crews[0];
+  $('#aside').innerHTML = `
+<div class="live"><h2>Your setup so far</h2>
+  <dl>
+    <dt>Company</dt><dd>${esc(S.biz.name || 'Not set')}</dd>
+    <dt>Paint products</dt><dd>${S.products.length}</dd>
+    <dt>Labor burden</dt><dd>${burden()}%${S.burden == null ? ' <span class="note">(suggested)</span>' : ''}</dd>
+    <dt>Team</dt><dd>${S.team.length} ${S.team.length === 1 ? 'person' : 'people'}</dd>
+    ${cr ? `<dt>${esc(cr.name)}</dt><dd>${money0(crewRate(cr) * 8)}/day</dd>` : ''}
+    <dt>Target margin</dt><dd>${+S.pr.margin || 0}%</dd>
+  </dl>
+  <div class="note" style="margin-top:16px">Test bid price</div><div class="price">${money0(c.price)}</div>
+  <div class="note">Profit ${money0(c.profit)} &middot; cost ${money0(c.cost)}</div>
+</div>
+<div class="trial"><h3>14-day free trial</h3><p>First $99 charge on <b>${esc(nice(ymd(addDays(14))))}</b>.</p><p class="note">In the real app, Stripe Checkout collects the card before this wizard. This prototype has no payment step and saves your entries only in this browser.</p></div>`;
+};
+const render = () => {
+  const i = S.step, s = STEPS[i];
+  const head = i < 6 ? `<div><div class="note">Step ${i + 1} of 6</div><h1>${s.t}</h1><p class="lead">${s.s}</p></div>` : `<div><h1>You're ready to bid</h1></div>`;
+  const nav = i < 6 ? `<div class="nav"><button class="btn" data-act="back" ${i === 0 ? 'disabled' : ''}>Back</button><div class="row">${OPTIONAL.includes(i) ? '<button class="btn" data-act="skip">Skip for now</button>' : ''}<button class="btn pri" data-act="next">${i === 5 ? 'Finish setup' : 'Save and continue'}</button></div></div>` : '';
+  $('#main').innerHTML = head + V[i]() + nav;
+  renderRail(); refresh();
+  const pill = $('#trial-pill'); pill.innerHTML = `Free trial &middot; <b>14 days left</b>`;
+};
+const refresh = () => {
+  if (S.step === 2) $('#b-out').innerHTML = bOut();
+  if (S.step === 3) tOut();
+  if (S.step === 4) $('#p-out').innerHTML = pOut();
+  if (S.step === 5) $('#bid-out').innerHTML = bidOut();
+  renderAside();
+};
+const go = n => { S.step = Math.max(0, Math.min(6, n)); S.max = Math.max(S.max, S.step); save(); render(); window.scrollTo({top: 0}); };
+
+const main = $('#main');
+main.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'b-use' || t.id === 'logo') return;
+  if (t.dataset.k) { set(t.dataset.k, val(t)); }
+  else if (t.dataset.a) { S[t.dataset.a][+t.dataset.i][t.dataset.f] = val(t); }
+  else if (t.dataset.crew) {
+    const c = S.crews[+t.dataset.crew], id = t.dataset.mid;
+    c.members = t.checked ? [...new Set([...c.members, id])] : c.members.filter(x => x !== id);
+  } else return;
+  save();
+  if (t.dataset.r) render(); else refresh();
+});
+main.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id !== 'logo' || !t.files?.[0]) return;
+  const f = t.files[0], msg = $('#logo-msg');
+  if (f.size > 400000) { msg.textContent = 'That file is over 400 KB. Try a smaller image.'; return; }
+  const r = new FileReader();
+  r.onload = () => { S.biz.logo = r.result; save(); msg.textContent = 'Logo added.'; refresh(); };
+  r.readAsDataURL(f);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, i = +b.dataset.i;
+  if (a === 'go') return go(+b.dataset.s);
+  if (a === 'next' || a === 'skip') return go(S.step + 1);
+  if (a === 'back') return go(S.step - 1);
+  if (a === 'addp') S.products.push({id: uid(), name: '', store: '', type: 'Walls', price: '', cov: 400});
+  if (a === 'delp') S.products.splice(i, 1);
+  if (a === 'addm') S.team.push({id: uid(), name: '', role: 'Painter', wage: '', type: 'W-2'});
+  if (a === 'delm') { const id = S.team[i].id; S.team.splice(i, 1); S.crews.forEach(c => { c.members = c.members.filter(x => x !== id); }); }
+  if (a === 'addc') S.crews.push({id: uid(), name: 'Crew ' + String.fromCharCode(65 + S.crews.length), members: []});
+  if (a === 'delc') S.crews.splice(i, 1);
+  if (a === 'accept') { const v = +$('#b-use').value; S.burden = Number.isFinite(v) ? Math.max(0, Math.round(v)) : null; }
+  if (a === 'size') S.bid.sizes[b.dataset.n] = b.dataset.v;
+  if (a === 'cnt') { const k = b.dataset.k; set(k, Math.max(0, Math.min(8, get(k) + +b.dataset.d))); }
+  if (a === 'reset') {
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to erase your entries'; return; }
+    S = DEF(); save(); return render();
+  }
+  if (S.bid.wp && !prod(S.bid.wp)) S.bid.wp = S.products[0]?.id || '';
+  if (S.bid.cp && !prod(S.bid.cp)) S.bid.cp = S.products[0]?.id || '';
+  if (S.bid.crew && !S.crews.some(c => c.id === S.bid.crew)) S.bid.crew = S.crews[0]?.id || '';
+  save(); render();
+});
+
+const start = d => { if (d && d.biz) S = Object.assign(DEF(), d); render(); };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
